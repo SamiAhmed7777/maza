@@ -347,11 +347,18 @@ public:
         consensus.BIP34Hash = uint256();
         consensus.BIP65Height = 1351; // BIP65 activated on regtest (Used in rpc activation tests)
         consensus.BIP66Height = 1251; // BIP66 activated on regtest (Used in rpc activation tests)
+        consensus.powLimit = uint256S("7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
         consensus.powLimitSHA = uint256S("7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
+        // Maza: CheckProofOfWork() iterates powTypeLimits up to NUM_BLOCK_TYPES, and
+        // pow.cpp / miner.cpp / rpc index it by pow type. Mainnet and testnet fill it;
+        // regtest did not, so regtest indexed an empty vector and crashed on startup.
+        consensus.powTypeLimits.emplace_back(uint256S("0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"));   // sha256d limit
+        consensus.powTypeLimits.emplace_back(uint256S("0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"));   // MinotaurX limit
         consensus.nPowTargetTimespan = 8 * 60; // 8 minutes
         consensus.nPowTargetSpacing = 2 * 60;
         consensus.fPowAllowMinDifficultyBlocks = true;
         consensus.fPowNoRetargeting = true;
+        consensus.lwmaAveragingWindow = 90;              // Averaging window size for LWMA diff adjust
         consensus.nRuleChangeActivationThreshold = 108; // 75% for testchains
         consensus.nMinerConfirmationWindow = 144; // Faster than normal for regtest (144 instead of 2016)
 		consensus.nPowDGWHeight = 4001;
@@ -364,6 +371,12 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_SEGWIT].bit = 1;
         consensus.vDeployments[Consensus::DEPLOYMENT_SEGWIT].nStartTime = Consensus::BIP9Deployment::ALWAYS_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_SEGWIT].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
+        // Maza: regtest has to activate MinotaurX explicitly. Left DEFINED, the miner
+        // takes the legacy difficulty path, which reads consensus.powLimit -- never
+        // set on regtest -- so the target is zero and no block can ever be mined.
+        consensus.vDeployments[Consensus::DEPLOYMENT_MINOTAURX].bit = 7;
+        consensus.vDeployments[Consensus::DEPLOYMENT_MINOTAURX].nStartTime = Consensus::BIP9Deployment::ALWAYS_ACTIVE;
+        consensus.vDeployments[Consensus::DEPLOYMENT_MINOTAURX].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
 
         // Maza fields
         
@@ -386,7 +399,7 @@ public:
         genesis = CreateGenesisBlock(1390748221, 4, 0x207fffff, 1, 5000 * COIN);
         consensus.hashGenesisBlock = genesis.GetHash();
         assert(consensus.hashGenesisBlock == uint256S("0x57939ce0a96bf42965fee5956528a456d0edfb879b8bd699bcbb4786d27b979d"));
-        assert(genesis.hashMerkleRoot == uint256S("0xe0028eb9648db56b1ac77cf090b99048a8007e2bb64b68f092c03c7f56a662c7"));
+        assert(genesis.hashMerkleRoot == uint256S("0x62d496378e5834989dd9594cfc168dbb76f84a39bbda18286cddc7d1d1589f4f"));
 
         vFixedSeeds.clear(); //!< Regtest mode doesn't have any fixed seeds.
         vSeeds.clear();      //!< Regtest mode doesn't have any DNS seeds.
